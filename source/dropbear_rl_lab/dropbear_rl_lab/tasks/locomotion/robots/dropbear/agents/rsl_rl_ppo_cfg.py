@@ -35,32 +35,32 @@ class DropbearVelocityRoughPPORunnerCfg(BasePPORunnerCfg):
     """Name of the experiment for logging and identification."""
     
     # Training parameters optimized for humanoid complexity
-    num_steps_per_env: int = 32
+    num_steps_per_env: int = 64
     """Number of steps per environment per rollout (longer for humanoid)."""
     
-    max_iterations: int = 30000
+    max_iterations: int = 50000
     """Maximum number of training iterations."""
     
     def __post_init__(self):
         """Post-initialization to set up network and algorithm parameters."""
         super().__post_init__()
         
-        # Neural network architecture - larger for complex humanoid control
-        self.policy.init_noise_std = 0.5  # Conservative initial exploration to prevent std=0
-        self.policy.actor_hidden_dims = [512, 512, 256]  # Large actor network
-        self.policy.critic_hidden_dims = [512, 512, 256]  # Large critic network
-        self.policy.activation = "elu"  # ELU activation for smooth gradients
+        # Neural network architecture - smaller for initial stability
+        self.policy.init_noise_std = 1.0  # Safe initial exploration noise
+        self.policy.actor_hidden_dims = [128, 128, 64]  # Smaller network for stability
+        self.policy.critic_hidden_dims = [128, 128, 64]  # Smaller network for stability
+        self.policy.activation = "tanh"  # Tanh activation for bounded outputs
         
-        # PPO algorithm parameters tuned for humanoid stability
-        self.algorithm.value_loss_coef = 1.0  # Standard value loss coefficient
+        # PPO algorithm parameters - extremely conservative to prevent std collapse
+        self.algorithm.value_loss_coef = 0.5   # Lower value loss weight
         self.algorithm.use_clipped_value_loss = True  # Clip value loss for stability
-        self.algorithm.clip_param = 0.1  # Very conservative clipping to prevent std=0
-        self.algorithm.entropy_coef = 0.05  # Higher entropy to maintain exploration
-        self.algorithm.num_learning_epochs = 2  # Fewer epochs to prevent overfitting
-        self.algorithm.num_mini_batches = 4  # Mini-batch size for gradient updates
-        self.algorithm.learning_rate = 1.0e-4  # Conservative learning rate
-        self.algorithm.schedule = "fixed"  # Fixed learning rate for stability
-        self.algorithm.gamma = 0.99  # Standard discount factor
-        self.algorithm.lam = 0.95  # GAE lambda for advantage estimation
-        self.algorithm.desired_kl = 0.005  # Very conservative KL divergence target
-        self.algorithm.max_grad_norm = 0.5  # Strong gradient clipping for stability
+        self.algorithm.clip_param = 0.5        # Very relaxed clipping
+        self.algorithm.entropy_coef = 0.1      # Very high entropy to maintain exploration
+        self.algorithm.num_learning_epochs = 1  # Only 1 epoch to prevent overfitting
+        self.algorithm.num_mini_batches = 2    # Very few mini-batches
+        self.algorithm.learning_rate = 5e-5    # Very low learning rate
+        self.algorithm.schedule = "fixed"      # Fixed learning rate schedule
+        self.algorithm.gamma = 0.99           # Standard discount factor
+        self.algorithm.lam = 0.95             # GAE lambda for advantage estimation
+        self.algorithm.desired_kl = 0.05      # Very loose KL divergence target
+        self.algorithm.max_grad_norm = 0.1    # Very strong gradient clipping

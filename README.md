@@ -4,6 +4,8 @@
 
 [![code: PolyForm Noncommercial](https://img.shields.io/badge/code-PolyForm%20Noncommercial%201.0-1f6feb)](LICENSE) [![assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/assets-CC%20BY--NC--SA%204.0-8250df)](LICENSE-ASSETS)
 
+> **Newer robot USD:** the October 2025 edit of `dropbear_model/Dropbear/usd/dropbear.usd` (SHA-256 `3be6f1a1d59d77dc...`) is on Hugging Face: [Hyperspawn/dropbear-cad `sim/dropbear_rl/dropbear_2025-10.usd`](https://huggingface.co/datasets/Hyperspawn/dropbear-cad/blob/main/sim/dropbear_rl/dropbear_2025-10.usd). The copy in Git LFS here is the earlier one. The current robot (v2) is trained in [dropbear-wbc](https://github.com/Hyperspawn/dropbear-wbc).
+
 
 <div align="center">
 

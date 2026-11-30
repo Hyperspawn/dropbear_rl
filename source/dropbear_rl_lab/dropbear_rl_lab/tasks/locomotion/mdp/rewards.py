@@ -17,22 +17,24 @@ Joint penalties.
 
 
 def energy(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
-    """Penalize the energy used by the robot's joints."""
+    """Positive cost: joint mechanical power magnitude."""
     asset: Articulation = env.scene[asset_cfg.name]
 
-    qvel = asset.data.joint_vel[:, asset_cfg.joint_ids]
-    qfrc = asset.data.applied_torque[:, asset_cfg.joint_ids]
-    return torch.sum(torch.abs(qvel) * torch.abs(qfrc), dim=-1)
+    qvel = torch.abs(asset.data.joint_vel[:, asset_cfg.joint_ids])
+    qfrc = torch.abs(asset.data.applied_torque[:, asset_cfg.joint_ids])
+    # mean per-dof to keep scale stable across morphs
+    return torch.mean(qvel * qfrc, dim=-1)  # treat as PENALTY in loss weighting
 
 
 def stand_still(
     env: ManagerBasedRLEnv, command_name: str = "base_velocity", asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")
 ) -> torch.Tensor:
+    """Positive cost when command ~ 0 and joints drift from default."""
     asset: Articulation = env.scene[asset_cfg.name]
 
-    reward = torch.sum(torch.abs(asset.data.joint_pos - asset.data.default_joint_pos), dim=1)
+    drift = torch.mean(torch.abs(asset.data.joint_pos - asset.data.default_joint_pos), dim=1)
     cmd_norm = torch.norm(env.command_manager.get_command(command_name), dim=1)
-    return reward * (cmd_norm < 0.1)
+    return drift * (cmd_norm < 0.1)  # PENALTY
 
 
 """
@@ -54,23 +56,23 @@ def orientation_l2(
 
 
 def upward(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
-    """Penalize z-axis base linear velocity using L2 squared kernel."""
+    """Positive cost for tipping (1 - cos tilt about z)."""
     # extract the used quantities (to enable type-hinting)
     asset: RigidObject = env.scene[asset_cfg.name]
-    reward = torch.square(1 - asset.data.projected_gravity_b[:, 2])
-    return reward
+    return torch.square(1 - asset.data.projected_gravity_b[:, 2])  # PENALTY
 
 
 def joint_position_penalty(
     env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg, stand_still_scale: float, velocity_threshold: float
 ) -> torch.Tensor:
-    """Penalize joint position error from default on the articulation."""
+    """Positive cost for deviation from default; reduced when moving fast/commanded."""
     # extract the used quantities (to enable type-hinting)
     asset: Articulation = env.scene[asset_cfg.name]
     cmd = torch.linalg.norm(env.command_manager.get_command("base_velocity"), dim=1)
     body_vel = torch.linalg.norm(asset.data.root_lin_vel_b[:, :2], dim=1)
-    reward = torch.linalg.norm((asset.data.joint_pos - asset.data.default_joint_pos), dim=1)
-    return torch.where(torch.logical_or(cmd > 0.0, body_vel > velocity_threshold), reward, stand_still_scale * reward)
+    dev = torch.mean(torch.abs(asset.data.joint_pos - asset.data.default_joint_pos), dim=1)
+    moving = torch.logical_or(cmd > 0.0, body_vel > velocity_threshold)
+    return torch.where(moving, 0.3 * dev, stand_still_scale * dev)  # PENALTY
 
 
 """
@@ -79,13 +81,12 @@ Feet rewards.
 
 
 def feet_stumble(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg) -> torch.Tensor:
+    """Positive cost when foot scrapes vertical surfaces (xy force >> z)."""
     # extract the used quantities (to enable type-hinting)
     contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
-    forces_z = torch.abs(contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids, 2])
+    forces_z = torch.clamp(torch.abs(contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids, 2]), min=1e-3)
     forces_xy = torch.linalg.norm(contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids, :2], dim=2)
-    # Penalize feet hitting vertical surfaces
-    reward = torch.any(forces_xy > 4 * forces_z, dim=1).float()
-    return reward
+    return torch.any(forces_xy > 4.0 * forces_z, dim=1).float()  # PENALTY
 
 
 def feet_height_body(
@@ -141,16 +142,13 @@ def feet_too_near(
 def feet_contact_without_cmd(
     env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, command_name: str = "base_velocity"
 ) -> torch.Tensor:
-    """
-    Reward for feet contact when the command is zero.
-    """
+    """Positive cost: stamping when there is no commanded motion."""
     # asset: Articulation = env.scene[asset_cfg.name]
     contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
     is_contact = contact_sensor.data.current_contact_time[:, sensor_cfg.body_ids] > 0
 
-    command_norm = torch.norm(env.command_manager.get_command(command_name), dim=1)
-    reward = torch.sum(is_contact, dim=-1).float()
-    return reward * (command_norm < 0.1)
+    cmd_norm = torch.norm(env.command_manager.get_command(command_name), dim=1)
+    return torch.sum(is_contact, dim=-1).float() * (cmd_norm < 0.1)  # PENALTY
 
 
 def air_time_variance_penalty(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg) -> torch.Tensor:

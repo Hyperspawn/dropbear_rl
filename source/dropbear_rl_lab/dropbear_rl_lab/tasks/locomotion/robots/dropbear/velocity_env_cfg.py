@@ -173,10 +173,10 @@ class CommandsCfg:
         heading_command=False,
         debug_vis=True,
         ranges=mdp.UniformLevelVelocityCommandCfg.Ranges(
-            lin_vel_x=(-0.1, 0.1), lin_vel_y=(-0.1, 0.1), ang_vel_z=(-0.1, 0.1)
+            lin_vel_x=(-0.05, 0.05), lin_vel_y=(-0.05, 0.05), ang_vel_z=(-0.05, 0.05)
         ),
         limit_ranges=mdp.UniformLevelVelocityCommandCfg.Ranges(
-            lin_vel_x=(-0.3, 1.0), lin_vel_y=(-0.3, 0.3), ang_vel_z=(-0.5, 0.5)
+            lin_vel_x=(-0.1, 0.2), lin_vel_y=(-0.1, 0.1), ang_vel_z=(-0.2, 0.2)
         ),
     )
 
@@ -194,7 +194,7 @@ class ActionsCfg:
             "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
             "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
         ], 
-        scale=0.05,  # Even smaller action scale to prevent weird movements 
+        scale=0.1,   # Very small action scale to prevent instability 
         use_default_offset=True
     )
 
@@ -211,8 +211,29 @@ class ObservationsCfg:
         base_ang_vel = ObsTerm(func=mdp.base_ang_vel, scale=0.2, noise=Unoise(n_min=-0.2, n_max=0.2))
         projected_gravity = ObsTerm(func=mdp.projected_gravity, noise=Unoise(n_min=-0.05, n_max=0.05))
         velocity_commands = ObsTerm(func=mdp.generated_commands, params={"command_name": "base_velocity"})
-        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
-        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, scale=0.05, noise=Unoise(n_min=-1.5, n_max=1.5))
+        joint_pos_rel = ObsTerm(
+            func=mdp.joint_pos_rel, 
+            noise=Unoise(n_min=-0.01, n_max=0.01),
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[
+                "LH_yaw", "LH_pitch", "LH_roll", "LH_Revolute41", "LH_wrist_roll",
+                "RH_yaw", "RH_pitch", "RH_roll", "RH_Revolute41", "RH_wrist_roll",
+                "PG_left_leg_pitch", "PG_left_leg_roll", "PG_right_leg_pitch", "PG_right_leg_roll",
+                "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
+                "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
+            ])}
+        )
+        joint_vel_rel = ObsTerm(
+            func=mdp.joint_vel_rel, 
+            scale=0.05, 
+            noise=Unoise(n_min=-1.5, n_max=1.5),
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[
+                "LH_yaw", "LH_pitch", "LH_roll", "LH_Revolute41", "LH_wrist_roll",
+                "RH_yaw", "RH_pitch", "RH_roll", "RH_Revolute41", "RH_wrist_roll",
+                "PG_left_leg_pitch", "PG_left_leg_roll", "PG_right_leg_pitch", "PG_right_leg_roll",
+                "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
+                "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
+            ])}
+        )
         last_action = ObsTerm(func=mdp.last_action)
         gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.8})  # Slower gait for humanoid
 
@@ -232,9 +253,38 @@ class ObservationsCfg:
         base_ang_vel = ObsTerm(func=mdp.base_ang_vel, scale=0.2)
         projected_gravity = ObsTerm(func=mdp.projected_gravity)
         velocity_commands = ObsTerm(func=mdp.generated_commands, params={"command_name": "base_velocity"})
-        joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel)
-        joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, scale=0.05)
-        joint_effort = ObsTerm(func=mdp.joint_effort, scale=0.01)
+        joint_pos_rel = ObsTerm(
+            func=mdp.joint_pos_rel,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[
+                "LH_yaw", "LH_pitch", "LH_roll", "LH_Revolute41", "LH_wrist_roll",
+                "RH_yaw", "RH_pitch", "RH_roll", "RH_Revolute41", "RH_wrist_roll",
+                "PG_left_leg_pitch", "PG_left_leg_roll", "PG_right_leg_pitch", "PG_right_leg_roll",
+                "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
+                "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
+            ])}
+        )
+        joint_vel_rel = ObsTerm(
+            func=mdp.joint_vel_rel, 
+            scale=0.05,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[
+                "LH_yaw", "LH_pitch", "LH_roll", "LH_Revolute41", "LH_wrist_roll",
+                "RH_yaw", "RH_pitch", "RH_roll", "RH_Revolute41", "RH_wrist_roll",
+                "PG_left_leg_pitch", "PG_left_leg_roll", "PG_right_leg_pitch", "PG_right_leg_roll",
+                "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
+                "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
+            ])}
+        )
+        joint_effort = ObsTerm(
+            func=mdp.joint_effort, 
+            scale=0.01,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[
+                "LH_yaw", "LH_pitch", "LH_roll", "LH_Revolute41", "LH_wrist_roll",
+                "RH_yaw", "RH_pitch", "RH_roll", "RH_Revolute41", "RH_wrist_roll",
+                "PG_left_leg_pitch", "PG_left_leg_roll", "PG_right_leg_pitch", "PG_right_leg_roll",
+                "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
+                "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
+            ])}
+        )
         last_action = ObsTerm(func=mdp.last_action)
         gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.8})
 
@@ -398,7 +448,7 @@ class DropbearVelocityRoughEnvCfg(ManagerBasedRLEnvCfg):
         """Post initialization."""
         # general settings
         self.decimation = 4
-        self.episode_length_s = 5.0  # Very short episodes for initial testing
+        self.episode_length_s = 2.0  # Extremely short episodes for stability testing
         # simulation settings
         self.sim.dt = 0.01  # Larger timestep for stability
         self.sim.render_interval = self.decimation
