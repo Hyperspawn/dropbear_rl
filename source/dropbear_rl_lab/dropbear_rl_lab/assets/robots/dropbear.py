@@ -48,21 +48,21 @@ DROPBEAR_CFG = DropbearArticulationCfg(
         usd_path=f"{DROPBEAR_MODEL_DIR}/Dropbear/usd/dropbear.usd",
         activate_contact_sensors=True,
         rigid_props=sim_utils.RigidBodyPropertiesCfg(
-            disable_gravity=True,  # Disable gravity to prevent physics explosions
+            disable_gravity=False, 
             retain_accelerations=False,
-            linear_damping=0.1,  # Add some damping for stability
-            angular_damping=0.1,  # Add some damping for stability
-            max_linear_velocity=100.0,  # Reduce max velocities
-            max_angular_velocity=100.0,  # Reduce max velocities
-            max_depenetration_velocity=1.0,  # Reduce depenetration velocity
-            enable_gyroscopic_forces=False,  # Disable for simplicity
+            linear_damping=0.1,  
+            angular_damping=0.1, 
+            max_linear_velocity=100.0, 
+            max_angular_velocity=100.0, 
+            max_depenetration_velocity=1.0,
+            enable_gyroscopic_forces=False,  
         ),
         articulation_props=sim_utils.ArticulationRootPropertiesCfg(
             enabled_self_collisions=False,  # Disable self-collisions for stability
             solver_position_iteration_count=4,  # Reduce iterations for stability
             solver_velocity_iteration_count=0,  # Reduce for stability
             # Enable debugging joint to fix robot to world
-            fix_root_link=True,  # Disable debugging_joint to prevent coordinate explosions
+            fix_root_link=False,  # Disable debugging_joint to prevent coordinate explosions
         ),
     ),
     init_state=ArticulationCfg.InitialStateCfg(

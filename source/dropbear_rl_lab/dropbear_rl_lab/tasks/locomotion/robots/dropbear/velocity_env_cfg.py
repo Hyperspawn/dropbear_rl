@@ -2,6 +2,7 @@ import math
 
 import isaaclab.sim as sim_utils
 import isaaclab.terrains as terrain_gen
+from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.managers import CurriculumTermCfg as CurrTerm
@@ -21,19 +22,37 @@ from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 from dropbear_rl_lab.assets.robots.dropbear import DROPBEAR_CFG as ROBOT_CFG
 from dropbear_rl_lab.tasks.locomotion import mdp
 
-COBBLESTONE_ROAD_CFG = terrain_gen.TerrainGeneratorCfg(
-    size=(8.0, 8.0),
+# Use the same comprehensive terrain configuration as the procedural terrain demo
+# This includes slopes, stairs, pyramids, discrete obstacles, wave terrain, and more
+DROPBEAR_TERRAIN_CFG = ROUGH_TERRAINS_CFG.replace(
+    size=(8.0, 8.0),  # Smaller terrain patches for humanoid
     border_width=20.0,
-    num_rows=9,
-    num_cols=21,
-    horizontal_scale=0.1,
-    vertical_scale=0.005,
-    slope_threshold=0.75,
-    difficulty_range=(0.0, 1.0),
-    use_cache=False,
-    sub_terrains={
-        "flat": terrain_gen.MeshPlaneTerrainCfg(proportion=0.5),
-    },
+    num_rows=10,
+    num_cols=20,
+    curriculum=True,  # Enable curriculum learning
+    color_scheme="none",  # Use custom sleek material
+)
+
+# Modern material options - choose your preferred style
+SLEEK_DARK_MATERIAL = sim_utils.PreviewSurfaceCfg(
+    diffuse_color=(0.2, 0.25, 0.3),  # Modern dark blue-gray
+    metallic=0.8,  # High metallic for sleek look
+    roughness=0.15,  # Low roughness for smooth, polished surface
+    opacity=1.0,
+)
+
+MODERN_WHITE_MATERIAL = sim_utils.PreviewSurfaceCfg(
+    diffuse_color=(0.95, 0.95, 0.98),  # Clean modern white
+    metallic=0.1,  # Low metallic for matte finish
+    roughness=0.2,  # Slightly rough for realistic look
+    opacity=1.0,
+)
+
+CARBON_FIBER_MATERIAL = sim_utils.PreviewSurfaceCfg(
+    diffuse_color=(0.1, 0.1, 0.12),  # Deep carbon black
+    metallic=0.9,  # Very high metallic
+    roughness=0.1,  # Very smooth
+    opacity=1.0,
 )
 
 
@@ -41,12 +60,12 @@ COBBLESTONE_ROAD_CFG = terrain_gen.TerrainGeneratorCfg(
 class RobotSceneCfg(InteractiveSceneCfg):
     """Configuration for the terrain scene with a Dropbear humanoid robot."""
 
-    # ground terrain - simplified for testing
+    # ground terrain - procedural terrain with sleek modern material
     terrain = TerrainImporterCfg(
         prim_path="/World/ground",
-        terrain_type="plane",  # Use simple plane for testing
-        terrain_generator=None,  # No complex terrain
-        max_init_terrain_level=0,
+        terrain_type="generator",  # Use procedural terrain generator
+        terrain_generator=DROPBEAR_TERRAIN_CFG,  # Use comprehensive terrain configuration
+        max_init_terrain_level=5,  # Allow curriculum progression
         collision_group=-1,
         physics_material=sim_utils.RigidBodyMaterialCfg(
             friction_combine_mode="multiply",
@@ -54,11 +73,10 @@ class RobotSceneCfg(InteractiveSceneCfg):
             static_friction=1.0,
             dynamic_friction=1.0,
         ),
-        visual_material=sim_utils.MdlFileCfg(
-            mdl_path=f"{ISAACLAB_NUCLEUS_DIR}/Materials/TilesMarbleSpiderWhiteBrickBondHoned/TilesMarbleSpiderWhiteBrickBondHoned.mdl",
-            project_uvw=True,
-            texture_scale=(0.25, 0.25),
-        ),
+        visual_material=SLEEK_DARK_MATERIAL,  # Use sleek dark modern material
+        # Alternative options:
+        # visual_material=MODERN_WHITE_MATERIAL,  # Clean modern white
+        # visual_material=CARBON_FIBER_MATERIAL,  # Carbon fiber look
         debug_vis=False,
     )
     # robots
@@ -79,12 +97,22 @@ class RobotSceneCfg(InteractiveSceneCfg):
         history_length=3, 
         track_air_time=True
     )
-    # lights
+    # lights - enhanced for modern sleek appearance
     sky_light = AssetBaseCfg(
         prim_path="/World/skyLight",
         spawn=sim_utils.DomeLightCfg(
-            intensity=750.0,
+            intensity=1200.0,  # Increased intensity for better reflections
             texture_file=f"{ISAAC_NUCLEUS_DIR}/Materials/Textures/Skies/PolyHaven/kloofendal_43d_clear_puresky_4k.hdr",
+        ),
+    )
+    
+    # Additional directional light for crisp shadows and highlights
+    directional_light = AssetBaseCfg(
+        prim_path="/World/directionalLight",
+        spawn=sim_utils.DistantLightCfg(
+            intensity=800.0,
+            color=(1.0, 1.0, 1.0),
+            angle=0.5,  # Sharp shadows
         ),
     )
 
@@ -173,10 +201,10 @@ class CommandsCfg:
         heading_command=False,
         debug_vis=True,
         ranges=mdp.UniformLevelVelocityCommandCfg.Ranges(
-            lin_vel_x=(-0.1, 0.1), lin_vel_y=(-0.1, 0.1), ang_vel_z=(-0.1, 0.1)
+            lin_vel_x=(-0.5, 0.8), lin_vel_y=(-0.3, 0.3), ang_vel_z=(-0.3, 0.3)  # Increased velocity ranges
         ),
         limit_ranges=mdp.UniformLevelVelocityCommandCfg.Ranges(
-            lin_vel_x=(-0.3, 1.0), lin_vel_y=(-0.3, 0.3), ang_vel_z=(-0.5, 0.5)
+            lin_vel_x=(-1.0, 1.5), lin_vel_y=(-0.5, 0.5), ang_vel_z=(-0.8, 0.8)  # Higher limits for better mobility
         ),
     )
 
@@ -194,7 +222,7 @@ class ActionsCfg:
             "LL_hip_joint", "LL_knee_actuator_joint", "RL_hip_joint", "RL_knee_actuator_joint",
             "LL_Revolute28", "LL_Revolute29", "RL_Revolute28", "RL_Revolute29",
         ], 
-        scale=0.05,  # Even smaller action scale to prevent weird movements 
+        scale=0.1,  # Increased action scale for better mobility 
         use_default_offset=True
     )
 
@@ -214,7 +242,13 @@ class ObservationsCfg:
         joint_pos_rel = ObsTerm(func=mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01))
         joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, scale=0.05, noise=Unoise(n_min=-1.5, n_max=1.5))
         last_action = ObsTerm(func=mdp.last_action)
-        gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.8})  # Slower gait for humanoid
+        gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.6})  # Optimized gait for terrain
+        height_scan = ObsTerm(
+            func=mdp.height_scan,
+            params={"sensor_cfg": SceneEntityCfg("height_scanner")},
+            noise=Unoise(n_min=-0.1, n_max=0.1),
+            clip=(-1.0, 1.0),
+        )
 
         def __post_init__(self):
             # self.history_length = 5
@@ -236,7 +270,11 @@ class ObservationsCfg:
         joint_vel_rel = ObsTerm(func=mdp.joint_vel_rel, scale=0.05)
         joint_effort = ObsTerm(func=mdp.joint_effort, scale=0.01)
         last_action = ObsTerm(func=mdp.last_action)
-        gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.8})
+        gait_phase = ObsTerm(func=mdp.gait_phase, params={"period": 0.6})
+        height_scan = ObsTerm(
+            func=mdp.height_scan,
+            params={"sensor_cfg": SceneEntityCfg("height_scanner")},
+        )
 
     # privileged observations
     critic: CriticCfg = CriticCfg()
@@ -303,7 +341,7 @@ class RewardsCfg:
         func=mdp.feet_gait,
         weight=0.5,
         params={
-            "period": 0.8,  # Slower humanoid gait
+            "period": 0.6,  # Optimized gait for terrain
             "offset": [0.0, 0.5],  # Only 2 legs for humanoid (left, right)
             "threshold": 0.55,
             "sensor_cfg": SceneEntityCfg("contact_forces", body_names=["LL_skateboard_bearing__20__1", "RL_skateboard_bearing_left_2"]),  # Available foot bodies
@@ -374,7 +412,7 @@ class TerminationsCfg:
 class CurriculumCfg:
     """Curriculum terms for the MDP."""
 
-    # terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)  # Disabled for plane terrain
+    terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)  # Enable terrain curriculum
     lin_vel_cmd_levels = CurrTerm(mdp.lin_vel_cmd_levels)
 
 
@@ -398,7 +436,7 @@ class DropbearVelocityRoughEnvCfg(ManagerBasedRLEnvCfg):
         """Post initialization."""
         # general settings
         self.decimation = 4
-        self.episode_length_s = 5.0  # Very short episodes for initial testing
+        self.episode_length_s = 20.0  # Longer episodes for better terrain learning
         # simulation settings
         self.sim.dt = 0.01  # Larger timestep for stability
         self.sim.render_interval = self.decimation
@@ -406,7 +444,7 @@ class DropbearVelocityRoughEnvCfg(ManagerBasedRLEnvCfg):
         self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
 
         # --- Robot Cfg ---
-        self.gait_f = 1.25  # Slower gait frequency for humanoid
+        self.gait_f = 1.67  # Optimized gait frequency for terrain (1/0.6)
 
         # update sensor update periods
         # we tick all the sensors based on the smallest update period (physics update period)
