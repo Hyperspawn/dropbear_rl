@@ -55,8 +55,8 @@ Follow the official [Isaac Lab installation guide](https://isaac-sim.github.io/I
 ### 2. Clone and Install Dropbear RL Lab
 
 ```bash
-git clone https://github.com/hyperspawn/dropbear_rl_lab.git
-cd dropbear_rl_lab
+git clone https://github.com/Hyperspawn/dropbear_rl.git
+cd dropbear_rl
 
 # Install dependencies for video recording
 C:\isaac-sim\python.bat -m pip install moviepy
