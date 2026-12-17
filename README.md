@@ -204,7 +204,7 @@ Monitor training progress through:
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [contribution guidelines](CONTRIBUTING.md) for details.
+We welcome contributions! Please see our [contribution guidelines](https://github.com/Hyperspawn/.github/blob/main/CONTRIBUTING.md) for details.
 
 ### Development Setup
 
@@ -250,7 +250,7 @@ isort source/dropbear_rl_lab/
 #### New Dropbear Training Environment
 Training videos are automatically generated in `logs/rsl_rl/*/videos/play/` during policy evaluation.
 
-<td><img src="media\gallery\videos\isaac_lab_random_weights_dropbear.gif" alt="New Dropbear Training Environment" width="300"/></td>
+<td><img src="media/gallery/videos/isaac_lab_random_weights_dropbear.gif" alt="New Dropbear Training Environment" width="300"/></td>
 
 *You will start fresh with random weights and training video showing random locomotion policy*
 </div>
